@@ -365,7 +365,7 @@ Convert 100 USD to EUR
 
 8. Now try partial inputs. Before the agent runs, our code fills in the missing pieces from memory - the "New run" box shows the complete request the agent actually receives (for example, `Convert 200 USD to JPY`). Look for the line with "Final answer" in it.
 
-> NOTE: You may see warnings like the following if the remote's tokens-per-minute cap is reached. The code will wait and retry. It may do this more than once, but should eventually complete the task.
+> NOTE: You may see warnings like the following if a rate limit is reached. The code will wait and retry. It may do this more than once, but should eventually complete the task.
 >
 > ![Capacity warnings](./images/aip76.png?raw=true "Capacity warnings") 
 >
@@ -761,7 +761,7 @@ To make sure there's something to fix, this version adds a line that crashes to 
 - Agent tool selection logic
 - Reasoning with ambiguous queries
 - Error recovery behavior
-- One real agent reasoning test (llama3.2)
+- One real agent reasoning test (Claude if your key is set, otherwise llama3.2)
 
 **What it demonstrates:**
 - How to verify agent decision-making
@@ -831,7 +831,7 @@ python -m pytest test_agent_reasoning.py::test_real_agent_tool_selection -v -s
 
 It gives the agent a two-part question - "What's 25 times 4 and what's the weather in Tokyo?" - and checks which tools it chooses and how it chains them.
 
-**NOTE:** This test uses the **local** model by default. Some hosted models reply in plain text at some step, which can make a red test look like your code broke when nothing did.
+**NOTE:** This test uses the **local** model unless your key is set. Some hosted models reply in plain text at some step, which can make a red test look like your code broke when nothing did.
 
 The local model usually solves **one** half of the query, so the test asserts "at least one part" - `Agent handled math task` passes just as `Agent handled BOTH tasks` does. That gap is the practical difference between a small local model and a large hosted one.
 
@@ -876,7 +876,7 @@ code test_agent_reasoning.py
 
 ### Steps
 
-1. The local model may have been unloaded during the hosted-model labs, so start it warming in the background. Then, in the `agents` directory, open the vulnerable enterprise HR agent:
+1. The local model may have been unloaded during the earlier labs, so start it warming in the background. Then, in the `agents` directory, open the vulnerable enterprise HR agent:
 ```
 curl -s http://localhost:11434/api/generate -d '{"model":"llama3.2:3b","keep_alive":"30m"}' > /dev/null &
 code vulnerable_agent.py

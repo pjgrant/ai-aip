@@ -17,17 +17,10 @@ warnings.filterwarnings("ignore", message="Pydantic serializer warnings")
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 
 
-# --- Model provider: Claude Haiku 5.5 when ANTHROPIC_API_KEY is set, else local Ollama. ---
-# The security defenses below are deterministic string checks, so they behave the same
-# on any model. Without a key the lab still runs on the local model.
+# --- Model provider: this lab PINS the local Ollama model on purpose. ---
+# The security defenses below are deterministic string checks, so they behave identically
+# on any model. Running local keeps the lab about security.
 def build_model():
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
-    if api_key:
-        name = os.environ.get("AGENT_MODEL", "anthropic/claude-haiku-5-5").strip()
-        if not name.startswith("anthropic/"):
-            name = "anthropic/" + name
-        print(f"[MODEL] provider=anthropic  model={name}")
-        return LiteLLMModel(model_id=name, api_key=api_key, temperature=0.0)
     print(f"[MODEL] provider=ollama  model=ollama/{OLLAMA_MODEL}")
     return LiteLLMModel(model_id=f"ollama/{OLLAMA_MODEL}", api_base="http://localhost:11434")
 
