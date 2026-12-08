@@ -7,7 +7,7 @@
 
 **NOTES**
 
-- If you have to restart your codespace, for best performance, you may need to repeat steps 5 and 6 in the README to set your Groq key and warmup the Codespace again.
+- If you have to restart your codespace, for best performance, you may need to repeat steps 5 and 6 in the README to set your Claude key and warmup the Codespace again.
 
 - To copy and paste in the codespace, you may need to use keyboard commands - CTRL-C and CTRL-V. Chrome may work best for this.**
 
@@ -15,11 +15,9 @@
 
 <br>
 
-**One-time Groq setup (needed for Labs 3 and 4)**
+**One-time Claude setup (needed for Labs 3, 4, 7 and 8)**
 
-> Labs 3 and 4 use a larger model than the codespace can run. It is hosted free on Groq. If you have not already done it, follow **steps 4 and 5 in the README** to create a key and run `source scripts/setup-key.sh`. That sets `AGENT_PROVIDER` and `GROQ_API_KEY` for every terminal and the labs pick it up on their own.
->
-> Groq's free tier allows 8,000 tokens per minute. If a lab reaches that ceiling the code waits and retries by itself - you'll see a `[RATE LIMIT]` line and the run carries on. A pause of 20-30 seconds mid-run is expected, not a failure.
+> The labs use Claude Haiku 5.5 through the Anthropic API, which is paid. If you have not already done it, follow **steps 4 and 5 in the README** to create a key and run `source scripts/setup-key.sh`. That sets `ANTHROPIC_API_KEY` for every terminal and the labs pick it up on their own. Without a key the labs run on the local `llama3.2` instead.
 
 
 **Assembling Code**
@@ -298,15 +296,15 @@ It calls `get_forecast` - a tool that didn't exist last time you ran the agent -
 
 ### Steps
 
-1. **This lab uses the Groq model.** If you completed the *One-time Groq setup* at the top of this document, it is already active - just confirm it in this terminal:
+1. **This lab uses the Claude model.** If you completed the *One-time Claude setup* at the top of this document, it is already active - just confirm it in this terminal:
 
 ```
-echo "provider=$AGENT_PROVIDER  key=$([ -n "$GROQ_API_KEY" ] && echo set || echo MISSING)"
+echo "key=$([ -n "$ANTHROPIC_API_KEY" ] && echo set || echo MISSING)"
 ```
 
-You should see `provider=groq  key=set`. A CodeAgent re-sends the whole conversation each step, so this lab may hit the free-tier limit and pause part-way through - that's expected if it happens. (Without Groq it still runs, on the slower local `llama3.2`.)
+You should see `key=set`. A CodeAgent re-sends the whole conversation each step, so a run can hit a rate limit and pause part-way through - that's expected if it happens. (Without a key it still runs, on the slower local `llama3.2`.)
 
-NOTE: If you see `provider= key=set` try the command in a new terminal to make sure the provider value is set.
+NOTE: If you see `key=MISSING` try the command in a new terminal to make sure the key is set.
 
 <br><br>
 
@@ -323,10 +321,10 @@ code -d ../extra/curr_conv_agent.txt curr_conv_agent.py
 Look for these SmolAgents features as you merge:
 
 - **@tool decorator** - turns a Python function into a tool the agent can call.
-- **build_model()** - picks Groq if you set it up, otherwise the local `llama3.2`. Same code either way.
+- **build_model()** - picks Claude if you set up a key, otherwise the local `llama3.2`. Same code either way.
 - **CodeAgent** - runs the ReAct loop: think, act, observe, repeat. It follows smolagents' built-in instructions - this lab writes no system prompt of its own.
 - **Memory** - our code remembers current values, fills gaps in your request from them, and saves them to a JSON file.
-- **RateLimitRetryModel** - pauses and resumes a step instead of ending the run when the free-tier limit is hit.
+- **RateLimitRetryModel** - pauses and resumes a step instead of ending the run when a rate limit is hit.
 <br>
 
 
@@ -345,7 +343,7 @@ python curr_conv_agent.py
 5. Look for the model line at the top - it confirms which model is in use:
 
 ```
-[MODEL] provider=groq  model=groq/qwen/qwen3.8-27b      (if you set up Groq)
+[MODEL] provider=anthropic  model=anthropic/claude-haiku-5-5      (if you set up a Claude key)
 [MODEL] provider=ollama  model=ollama_chat/llama3.2          (local fallback)
 ```
 
@@ -359,7 +357,7 @@ Convert 100 USD to EUR
 
 <br><br>
 
-7. You'll see output like the screenshot. Because this is a CodeAgent, the black box shows the Python code the agent **wrote and ran** to get the answer. (On the local model the first run can take several minutes; on Groq it is seconds.)
+7. You'll see output like the screenshot. Because this is a CodeAgent, the black box shows the Python code the agent **wrote and ran** to get the answer. (On the local model the first run can take several minutes; on Claude it is seconds.)
 
 ![Running agent](./images/aip46.png?raw=true "Running agent")   
 
@@ -428,7 +426,7 @@ convert 300
 
 **What it demonstrates:** multi-step reasoning, live tools and APIs, rules in the prompt, and simple checks in code - so the agent answers or honestly declines.
 
-> **Model note:** because the model drives the loop, this lab needs a capable one, so it uses the free hosted **Groq** model. The local `llama3.2` is not reliable enough for a multi-tool agent like this.
+> **Model note:** because the model drives the loop, this lab needs a capable one, so it uses the hosted **Claude Haiku** model. The local `llama3.2` is not reliable enough for a multi-tool agent like this.
 
 ---
 
@@ -476,7 +474,7 @@ Most of the file is already filled in. There are **five** pieces to merge, insid
 python agentic_rag_agent.py
 ```
 
-The `[AGENT] provider=groq` line at the top confirms it's on the hosted model.
+The `[AGENT] provider=claude` line at the top confirms it's on the hosted model.
 
 
    ![Running agent](./images/aip49.png?raw=true "Running agent") 
@@ -833,7 +831,7 @@ python -m pytest test_agent_reasoning.py::test_real_agent_tool_selection -v -s
 
 It gives the agent a two-part question - "What's 25 times 4 and what's the weather in Tokyo?" - and checks which tools it chooses and how it chains them.
 
-**NOTE:** This test deliberately uses the **local** model, ignoring your Groq setting - Groq rejects a reply whenever the model answers in plain text at some step, so a red test there would look like your code broke when nothing did.
+**NOTE:** This test uses the **local** model by default. Some hosted models reply in plain text at some step, which can make a red test look like your code broke when nothing did.
 
 The local model usually solves **one** half of the query, so the test asserts "at least one part" - `Agent handled math task` passes just as `Agent handled BOTH tasks` does. That gap is the practical difference between a small local model and a large hosted one.
 

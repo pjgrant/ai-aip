@@ -43,32 +43,21 @@ The codespace is ready to use when you see a prompt like the one shown below in 
 
 <br><br>
 
-**4. Get a free API key for Groq to enable use of more powerful models for Labs 3 and 4.**
+**4. Get an API key for Claude (Anthropic) to run Labs 3, 4, 7 and 8.**
 
-Labs 3 and 4 need a model larger than the codespace can run. Groq hosts one free (no credit card). The other labs run entirely on the local model.
+The labs use Claude Haiku 5.5 through the Anthropic API. Anthropic's API is paid, not free: you'll need to add billing to your Anthropic account, and the labs use a small amount of it on each run. If you don't set a key, the labs fall back to the local model, which is slower and less reliable for the agent labs.
 
-a. In a browser, go to https://console.groq.com and create an account. (If you have an email with a button to confirm, make sure the link is trying to open in the same browser where you were using groq before. If not, you can copy the link from the "click here" section and paste into the right browser.)
+a. In a browser, go to https://console.anthropic.com and sign in or create an account.
 
-b. In the top right of the Groq screen, click on **API Keys**
+b. Add billing to the account (Settings → Billing), so API calls can run.
 
-![API keys](./images/aip55.png?raw=true "API keys")
+c. Go to **API Keys** and click **Create Key**.
 
-c. Then click the **Create API Key** button.
-
-![Create API Key](./images/aip56.png?raw=true "Create API Key")
-
-
-d. Fill in the information, verify you're human if asked, and click **Submit**.
-
-![Create API Key](./images/aip57.png?raw=true "Create API Key")
-
-e. **Copy the key** (you can't view it again later).
-
-![Copy the key](./images/aip58.png?raw=true "Copy the key")
+d. **Copy the key** right away. You can't view it again later.
 
 <br><br>
 
-**5. Setup your groq key in your codespace.**
+**5. Setup your Claude key in your codespace.**
 
 Back in the codespace **TERMINAL**, run the command below to set your key for all terminals. Paste your key when prompted and then hit *Enter*:
 
@@ -76,19 +65,15 @@ Back in the codespace **TERMINAL**, run the command below to set your key for al
 source scripts/setup-key.sh
 ```
 
-Afterwards, you should see output that indicates two environment variables (AGENT_PROVIDER and GROQ_API_KEY) are set.
-
-![Getting API key](./images/aip60.png?raw=true "Getting API key")
+Afterwards, you should see output that indicates the environment variable ANTHROPIC_API_KEY is set.
 
 To confirm the key works and that the lab models are reachable, run:
 
 ```
-bash scripts/check-groq.sh
+bash scripts/check-claude.sh
 ```
 
-You should see `OK` for Lab 3 and Lab 4. If either reports `FAIL` because Groq has retired that model, the script checks a replacement for you and prints the exact `export LAB3_MODEL=...` or `export LAB4_MODEL=...` line to run - or tells you to `unset AGENT_PROVIDER` and use the local model if nothing hosted is available.
-
-![Checking the Groq setup](./images/aip72.png?raw=true "Checking the Groq setup")
+You should see `OK claude-haiku-5-5 answers`. If it reports `FAIL`, check that the key was copied correctly and that billing is set up on your Anthropic account.
 
 <br><br>
 
@@ -123,7 +108,7 @@ You can either open it in a separate browser instance or open it in the codespac
 
 1. Go to https://github.com/your_github_userid/codespaces
 2. Find the codespace in the list, right-click, and select *Open in browser*
-3. Repeat steps 5 & 6 from the main section above to set the Groq env keys and run the warmup script again.
+3. Repeat steps 5 & 6 from the main section above to set the Claude key and run the warmup script again.
 <br/><br/>
 
 
