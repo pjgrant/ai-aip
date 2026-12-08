@@ -32,12 +32,11 @@ litellm.suppress_debug_info = True
 # -----------------------------------------------------------------------------
 # RATE-LIMIT BACKOFF (given code - already merged for you)
 # -----------------------------------------------------------------------------
-# Groq's free tier caps this model at 8,000 tokens per minute. A CodeAgent re-sends
-# the whole conversation on every step, so one ordinary multi-step run can reach
-# that ceiling by itself and die partway through with a RateLimitError.
+# A hosted model can cap how many tokens a key may use per minute. A CodeAgent
+# re-sends the whole conversation on every step, so one ordinary multi-step run can
+# reach that ceiling by itself and die partway through with a RateLimitError.
 #
-# The cap is a rolling one-minute window and Groq's reply tells us exactly how long
-# to wait ("Please try again in 19.2075s"), so the cure is simply to wait and
+# The cap is a rolling one-minute window, so the cure is simply to wait and
 # re-issue the SAME request. We retry inside the model wrapper rather than around
 # agent.run() on purpose: this way the agent keeps the steps it already completed,
 # instead of starting over and spending those tokens a second time.
@@ -61,7 +60,7 @@ def is_daily_limit(err):
 
 
 def seconds_to_wait(err):
-    """Pull the wait time Groq suggests out of its own error message."""
+    """Pull a wait time out of the provider's error message, if it gives one."""
     found = re.search(r"try again in ([\d.]+)\s*s", str(err), re.IGNORECASE)
     return float(found.group(1)) + 1.0 if found else DEFAULT_WAIT_SECONDS
 
@@ -87,58 +86,34 @@ class RateLimitRetryModel(LiteLLMModel):
 # AGENT CONFIGURATION
 # -----------------------------------------------------------------------------
 # >>>>> MERGE NOTE (Lab 3 model provider):
-#   Which model the CodeAgent reasons with. Two environment variables decide:
+#   Which model the CodeAgent reasons with. ANTHROPIC_API_KEY decides:
 #
-#     AGENT_PROVIDER=groq  +  GROQ_API_KEY   ->  the hosted model named below
-#     either one missing                     ->  the local Ollama model
+#     ANTHROPIC_API_KEY set   ->  Claude Haiku 5.5 (named below)
+#     not set                 ->  the local Ollama model
 #
-#   The hosted model is stronger at writing code and picking tools. If Groq has
-#   withdrawn it, the lab spots that and uses the local model too - so the lab
-#   always runs, just slower.
+#   Claude Haiku is a capable hosted model for writing code and picking tools.
 
-GROQ_MODEL = "qwen/qwen3.8-27b"   # the hosted model this lab prefers - it writes clean code for the CodeAgent
-
-
-def groq_offers(key, model):
-    """True if this Groq key can reach that model right now.
-
-    Hosted catalogues change. Asking first means a withdrawn model makes the lab
-    slower (it runs locally) rather than making it fail.
-    """
-    try:
-        listed = requests.get("https://api.groq.com/openai/v1/models",
-                              headers={"Authorization": f"Bearer {key}"},
-                              timeout=10).json()["data"]
-    except Exception:
-        return True          # can't tell - assume it is there and let the call say
-    return any(m["id"] == model for m in listed)
+CLAUDE_MODEL = "anthropic/claude-haiku-5-5"   # LiteLLM name for Claude Haiku 5.5
 
 
 def build_model():
     """Return the LLM the CodeAgent reasons with.
 
-    Default: local Ollama (llama3.2). Set AGENT_PROVIDER=groq and GROQ_API_KEY to
-    use the hosted Groq model instead (stronger reasoning). Optionally override
-    the model name with LAB3_MODEL. Unset vars -> local Ollama fallback.
+    Default: Claude Haiku 5.5 when ANTHROPIC_API_KEY is set. Otherwise the local
+    Ollama model (llama3.2). Optionally override the model name with LAB3_MODEL.
     """
-    provider = os.environ.get("AGENT_PROVIDER", "").strip().lower()
-    groq_key = (os.environ.get("GROQ_API_KEY") or "").strip()
+    api_key = (os.environ.get("ANTHROPIC_API_KEY") or "").strip()
     override = os.environ.get("LAB3_MODEL", "").strip()
-    if provider == "groq" and groq_key and (override or groq_offers(groq_key, GROQ_MODEL)):
-        model_name = override or GROQ_MODEL
-        if not model_name.startswith("groq/"):
-            model_name = "groq/" + model_name
-        print(f"[MODEL] provider=groq  model={model_name}")
+    if api_key:
+        model_name = override or CLAUDE_MODEL
+        if not model_name.startswith("anthropic/"):
+            model_name = "anthropic/" + model_name
+        print(f"[MODEL] provider=anthropic  model={model_name}")
         # retry=False: smolagents would otherwise retry rate limits itself, silently,
-        # for up to a few minutes. RateLimitRetryModel (above) waits only as long as
-        # Groq asks and tells you it is waiting.
-        return RateLimitRetryModel(model_id=model_name, api_key=groq_key, temperature=0.0,
+        # for a long time. RateLimitRetryModel (above) waits and tells you it is waiting.
+        return RateLimitRetryModel(model_id=model_name, api_key=api_key, temperature=0.0,
                                    retry=False)
-    if provider == "groq" and groq_key:
-        print(f"[MODEL] Groq no longer offers {GROQ_MODEL} - using the local model instead.")
-    else:
-        print(f"[MODEL] (AGENT_PROVIDER={provider!r}, GROQ_API_KEY={'set' if groq_key else 'NOT set'}; "
-              f"to use Groq you must EXPORT both: export AGENT_PROVIDER=groq; export GROQ_API_KEY=...)")
+    print("[MODEL] ANTHROPIC_API_KEY is NOT set - using the local model.")
     print("[MODEL] provider=ollama  model=ollama_chat/llama3.2")
     return RateLimitRetryModel(
         model_id="ollama_chat/llama3.2",

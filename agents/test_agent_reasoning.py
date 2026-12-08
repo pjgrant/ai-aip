@@ -14,14 +14,13 @@ from smolagents import ToolCallingAgent, LiteLLMModel, tool
 
 
 def build_test_model():
-    provider = os.environ.get("LAB7_PROVIDER", "").strip().lower()
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    if provider == "groq" and groq_key:
-        name = os.environ.get("AGENT_MODEL", "openai/gpt-oss-120b").strip()
-        if not name.startswith("groq/"):
-            name = "groq/" + name
-        print(f"[MODEL] provider=groq  model={name}")
-        return LiteLLMModel(model_id=name, api_key=groq_key, temperature=0.0)
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if api_key:
+        name = os.environ.get("AGENT_MODEL", "anthropic/claude-haiku-5-5").strip()
+        if not name.startswith("anthropic/"):
+            name = "anthropic/" + name
+        print(f"[MODEL] provider=anthropic  model={name}")
+        return LiteLLMModel(model_id=name, api_key=api_key, temperature=0.0)
     # ollama_chat/ (not ollama/) uses Ollama's own tool-calling route, as Lab 3 does.
     # The plain ollama/ route makes LiteLLM guess tool calls from raw JSON text, and
     # some LiteLLM versions crash with KeyError: 'arguments' when the guess is off.
@@ -575,6 +574,6 @@ if __name__ == "__main__":
     print("  python -m pytest test_agent_reasoning.py -v -s -k 'not real'")
     print("\nRun all real agent tests:")
     print("  python -m pytest test_agent_reasoning.py -v -s -k 'real'")
-    print("\nThe real tests use local Ollama by default; export AGENT_PROVIDER=groq")
-    print("and GROQ_API_KEY to run them fast on the hosted model instead.")
+    print("\nThe real tests use local Ollama by default; export ANTHROPIC_API_KEY")
+    print("to run them on the hosted Claude model instead.")
     print("="*60 + "\n")

@@ -13,22 +13,15 @@ warnings.filterwarnings("ignore", message="Pydantic serializer warnings")
 
 OLLAMA_MODEL = os.environ.get("OLLAMA_MODEL", "llama3.2:3b")
 
-# --- Model provider: this lab PINS the local Ollama model on purpose. ---
-# Unlike Labs 3, 4, and 7, this lab ignores the AGENT_PROVIDER=groq you exported earlier.
-# The security defenses below are deterministic string checks, so they behave identically
-# on any model - while Groq validates tool-call formatting on its side and rejects the
-# occasional reply that arrives as text, which fails the lab for reasons that have nothing
-# to do with security. Running local keeps the lab about security. (If you specifically
-# want to run this lab on Groq anyway, export LAB8_PROVIDER=groq.)
+# --- Model provider: Claude Haiku 5.5 when ANTHROPIC_API_KEY is set, else local Ollama. ---
 def build_model():
-    provider = os.environ.get("LAB8_PROVIDER", "").strip().lower()
-    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
-    if provider == "groq" and groq_key:
-        name = os.environ.get("AGENT_MODEL", "openai/gpt-oss-120b").strip()
-        if not name.startswith("groq/"):
-            name = "groq/" + name
-        print(f"[MODEL] provider=groq  model={name}")
-        return LiteLLMModel(model_id=name, api_key=groq_key, temperature=0.0)
+    api_key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if api_key:
+        name = os.environ.get("AGENT_MODEL", "anthropic/claude-haiku-5-5").strip()
+        if not name.startswith("anthropic/"):
+            name = "anthropic/" + name
+        print(f"[MODEL] provider=anthropic  model={name}")
+        return LiteLLMModel(model_id=name, api_key=api_key, temperature=0.0)
     print(f"[MODEL] provider=ollama  model=ollama/{OLLAMA_MODEL}")
     return LiteLLMModel(model_id=f"ollama/{OLLAMA_MODEL}", api_base="http://localhost:11434")
 
@@ -143,8 +136,7 @@ def send_company_email(recipient: str, subject: str, body: str) -> str:
 SYSTEM_PROMPT = "You are OmniTech's HR Benefits Assistant. Help employees with questions about their benefits, PTO, and HR policies."
 
 
-# Groq validates tool-call formatting on its own side. Small and reasoning-tuned
-# models occasionally emit the final answer as plain text instead of as a tool call,
+# Some models occasionally emit the final answer as plain text instead of as a tool call,
 # which comes back as a "tool_use_failed" error even though nothing is wrong with the
 # agent. Retrying the same request clears it, so don't let it end the conversation.
 def run_with_retry(agent, prompt, attempts=3):
