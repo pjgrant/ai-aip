@@ -16,9 +16,9 @@ marked with a ">>>>> MERGE SECTION N" banner:
 Watch the run: lines tagged [AGENT], [RAG], [GROUND], [SELF-CHECK] show what the
 agent is doing at each step.
 
-Model: defaults to local Ollama (llama3.2). For reliable agentic RAG use Groq:
-    export AGENT_PROVIDER=groq
-    export GROQ_API_KEY=<your-key>
+Model: uses Claude Haiku 5.5 when ANTHROPIC_API_KEY is set, otherwise the local
+Ollama model (llama3.2). For reliable agentic RAG use Claude:
+    export ANTHROPIC_API_KEY=<your-key>
 """
 
 import os, re, json, math, requests
@@ -28,24 +28,21 @@ from chromadb.utils import embedding_functions
 
 DEFAULT_LOCATION = {"city": "Raleigh, NC", "lat": 35.7796, "lon": -78.6382}
 
-# --- Model provider: Groq if AGENT_PROVIDER=groq and GROQ_API_KEY are exported, else local Ollama ---
-USE_GROQ = os.environ.get("AGENT_PROVIDER", "").strip().lower() == "groq" and os.environ.get("GROQ_API_KEY", "").strip()
-if USE_GROQ:
-    # max_retries=6: Groq's free tier caps this model at 8,000 tokens per minute, and a
-    # RAG prompt carries document chunks, so a run can hit that ceiling. The OpenAI SDK
-    # retries a 429 for us - it honors Groq's "retry-after" and otherwise backs off
-    # exponentially - but its default of 2 retries gives up after ~1.4s, long before a
-    # one-minute token bucket refills. Six retries covers the wait.
-    client = OpenAI(base_url="https://api.groq.com/openai/v1",
-                    api_key=os.environ["GROQ_API_KEY"].strip(), max_retries=6)
-    # openai/gpt-oss-120b is a Groq PRODUCTION model with solid native tool-calling.
-    # Override with LAB4_MODEL=<id> if Groq's catalog changes; scripts/check-groq.sh
-    # lists what your key can currently reach.
-    MODEL = os.environ.get("LAB4_MODEL", "openai/gpt-oss-120b").strip()
+# --- Model provider: Claude Haiku 5.5 if ANTHROPIC_API_KEY is set, else local Ollama ---
+ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+USE_CLAUDE = bool(ANTHROPIC_KEY)
+if USE_CLAUDE:
+    # Anthropic's OpenAI-compatible endpoint, so this chat.completions code runs unchanged.
+    # max_retries=6: the OpenAI SDK retries a 429 (rate limit) for us and honors the
+    # retry-after header. A RAG prompt carries document chunks, so a run can hit a limit.
+    client = OpenAI(base_url="https://api.anthropic.com/v1/",
+                    api_key=ANTHROPIC_KEY, max_retries=6)
+    # claude-haiku-5-5 is Claude Haiku 5.5. Override with LAB4_MODEL=<id> if needed.
+    MODEL = os.environ.get("LAB4_MODEL", "claude-haiku-5-5").strip()
 else:
     client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")
     MODEL = "llama3.2"
-print(f"[AGENT] provider={'groq' if USE_GROQ else 'ollama'}  model={MODEL}")
+print(f"[AGENT] provider={'claude' if USE_CLAUDE else 'ollama'}  model={MODEL}")
 
 
 def geocode(city):
